@@ -1,11 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createRegistry, GAME_ENTRIES, type GameEntry } from '../../src/app/registry';
+import { createRegistry, type GameEntry } from '../../src/app/registry';
 import { createShell, MOUNT_ERROR_TEXT, type Shell, type ShellElements } from '../../src/app/shell';
 import type { GameAdapter, GameContext } from '../../src/app/types';
 import { createAudioEngine } from '../../src/common/audio';
 import { createGameStorage, type GameStorage, type StorageBackend } from '../../src/common/storage';
+import { createPlaceholderAdapter } from '../../src/games/placeholder/adapter';
 import { fakeFactory, type FakeAudioContext } from '../support/fake-audio';
 import { installResidueProbe, type ResidueProbe } from '../support/residue';
+
+const PLACEHOLDER: readonly GameEntry[] = [{ id: 'placeholder', create: createPlaceholderAdapter }];
 
 function memory(): StorageBackend {
   const map = new Map<string, string>();
@@ -112,7 +115,7 @@ afterEach(() => {
 
 describe('示範遊戲 mount → unmount 殘留為零', () => {
   it('DOM、RAF、鍵盤、計時器、音訊、主題四項以上全部歸零', async () => {
-    harness = startShell(GAME_ENTRIES);
+    harness = startShell(PLACEHOLDER);
     const { elements, contexts } = harness;
     await settle();
     const baselineListeners = probe.listenerCount;
@@ -147,7 +150,7 @@ describe('示範遊戲 mount → unmount 殘留為零', () => {
   });
 
   it('離開後鍵盤不再影響遊戲，選單顯示新的最佳紀錄', async () => {
-    harness = startShell(GAME_ENTRIES);
+    harness = startShell(PLACEHOLDER);
     navigate('#/game/placeholder');
     await settle();
     const space = (): boolean =>
@@ -163,7 +166,7 @@ describe('示範遊戲 mount → unmount 殘留為零', () => {
 
   it('Esc 觸發 onExit：從選單進來時退回上一頁', async () => {
     const back = vi.spyOn(window.history, 'back').mockImplementation(() => undefined);
-    harness = startShell(GAME_ENTRIES);
+    harness = startShell(PLACEHOLDER);
     navigate('#/game/placeholder');
     await settle();
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));

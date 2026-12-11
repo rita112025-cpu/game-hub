@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { formatProgress, NO_PROGRESS_TEXT, PROGRESS_ERROR_TEXT, renderMenu } from '../../src/app/menu';
 import { createRegistry, GAME_ENTRIES, type GameEntry } from '../../src/app/registry';
+import { createPlaceholderAdapter } from '../../src/games/placeholder/adapter';
 import type { GameAdapter, GameProgress } from '../../src/app/types';
 import { createGameStorage, type StorageBackend } from '../../src/common/storage';
 
@@ -67,6 +68,11 @@ describe('renderMenu', () => {
 });
 
 describe('createRegistry', () => {
+  it('正式註冊表的遊戲 id 唯一且可建立', () => {
+    const registry = createRegistry(GAME_ENTRIES, (id) => createGameStorage(id, memory()));
+    expect(registry.games.map((g) => g.id)).toEqual(GAME_ENTRIES.map((e) => e.id));
+  });
+
   it('同一個 storage 實例交給 adapter，get 依 id 取回', () => {
     const storages = new Map<string, ReturnType<typeof createGameStorage>>();
     const storageFor = (id: string) => {
@@ -74,7 +80,7 @@ describe('createRegistry', () => {
       storages.set(id, s);
       return s;
     };
-    const registry = createRegistry(GAME_ENTRIES, storageFor);
+    const registry = createRegistry([{ id: 'placeholder', create: createPlaceholderAdapter }], storageFor);
     expect(registry.games.map((g) => g.id)).toEqual(['placeholder']);
     expect(registry.get('placeholder')?.title).toBe('示範遊戲');
     expect(registry.get('nope')).toBeUndefined();
