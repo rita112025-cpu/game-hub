@@ -65,3 +65,11 @@
 - jigsaw：計畫 S4 寫「相鄰判定」，原碼沒有片與片拼合，只有「歸位容差 0.3 格」。S4 測試改測歸位容差。
 - echo：計畫寫有音效，原碼**沒有**音效；接入時不新增。
 - whack-a-mole：計時是 `setTimeout`/`setInterval`，不是 RAF；S5 的 `common/timer` 需支援這種計時的暫停語意，或 adapter 自行管理並在 unmount 清除。
+
+## D-09 共用模組設計（已定，S2）
+
+- **audio**：hub 只建一個 AudioContext，第一次真的出聲時才建（主開關或 channel 關閉時不建）。主開關／主音量在 engine；每個遊戲用 `engine.channel(id)` 拿到自己的 `HubAudio`，有獨立開關與輸出增益。unmount 時呼叫 `channel.stopAll()`（停聲音並切斷輸出），沒有遊戲時 `engine.suspend()`。配樂等自建節點用 `channel.connect()` 取得 `{ ctx, output }`。音色參數一律由遊戲傳入。
+- **storage**：`migrate(oldKey, newKey)` 以 `game-hub:<id>:migrated:<oldKey>` 標記「已處理過」，所以只會做一次：新鍵被清掉（例如重設進度）也不會把舊進度搬回來；新鍵已有值不覆蓋；舊鍵保留。值原樣搬移（不解析 JSON），因為部分舊鍵存的是純字串。localStorage 不可用時退回記憶體。
+- **keyboard**：每個遊戲 mount 時 `createKeyboard()` 建一個 scope；每種事件只在 target 上掛一個 listener，沒有綁定就移除，`unbindAll()` 後零殘留。比對 `event.key` 或 `event.code`，單一字元不分大小寫。
+- **timer**：`createLoop` 包 RAF，暫停期間不計入 dt、第一幀 dt 為 0，不夾 dt 上限（各遊戲保留原本的夾值）。另有 `createTimerScope` 追蹤 `setTimeout`／`setInterval`，`clearAll()` 一次清光，給 whack-a-mole 這類不用 RAF 的遊戲在 unmount 時零殘留；計時器的「暫停」語意留到 S5 依原碼決定。
+- **theme**：`applyTheme(root, token)` 套 `--accent` 與額外 `--*` 變數，回傳的還原函式恢復成套用前的原值。
