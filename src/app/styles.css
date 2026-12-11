@@ -84,7 +84,11 @@ body { overflow-x: hidden; }
   flex-direction: column;
 }
 
+/* 返回列固定在上方且高於遊戲的全畫面浮層（例如結算視窗），隨時可返回選單 */
 .game-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -114,9 +118,16 @@ body { overflow-x: hidden; }
 .game-host {
   flex: 1;
   position: relative;
+  display: flex;
+  flex-direction: column;
 }
 
-.game-slot { outline: none; }
+.game-slot {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  outline: none;
+}
 
 .game-error {
   margin: 32px 16px;
