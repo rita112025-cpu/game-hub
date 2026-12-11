@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f1117" />
+    <title>遊戲合集</title>
+  </head>
+  <body>
+    <div id="app">
+      <section id="menu" class="menu" aria-labelledby="menu-title">
+        <header class="menu-header">
+          <h1 id="menu-title">遊戲合集</h1>
+          <p class="menu-sub">選一個遊戲開始玩</p>
+        </header>
+        <ul id="game-list" class="game-list"></ul>
+      </section>
+      <section id="game-view" class="game-view" hidden>
+        <header class="game-bar">
+          <button id="back-to-menu" class="back-btn" type="button">← 返回選單</button>
+          <h2 id="game-title" class="game-title"></h2>
+        </header>
+        <div id="game-host" class="game-host"></div>
+      </section>
+    </div>
+    <script type="module" src="./src/app/main.ts"></script>
+  </body>
+</html>

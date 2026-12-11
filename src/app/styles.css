@@ -1,0 +1,123 @@
+:root {
+  --bg: #0f1117;
+  --surface: #1a1d27;
+  --surface-hover: #232736;
+  --text: #eef0f6;
+  --text-muted: #9aa0b4;
+  --border: #2c3142;
+  --accent: #7cc8ff;
+  --radius: 14px;
+  color-scheme: dark;
+  font-family: 'Noto Sans TC', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--text);
+}
+
+body { overflow-x: hidden; }
+
+[hidden] { display: none !important; }
+
+.menu {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 32px 16px 48px;
+}
+
+.menu-header h1 {
+  margin: 0;
+  font-size: clamp(1.6rem, 5vw, 2.2rem);
+}
+
+.menu-sub {
+  margin: 6px 0 24px;
+  color: var(--text-muted);
+}
+
+.game-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 14px;
+}
+
+.game-card {
+  display: block;
+  min-height: 120px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--card-accent, var(--accent));
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+
+.game-card:hover,
+.game-card:focus-visible { background: var(--surface-hover); }
+
+.game-card:focus-visible { outline: 2px solid var(--card-accent, var(--accent)); outline-offset: 2px; }
+
+.game-card-title {
+  margin: 0 0 6px;
+  font-size: 1.15rem;
+}
+
+.game-card-meta {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.game-view {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.game-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.back-btn {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.back-btn:hover { background: var(--surface-hover); }
+
+.game-title {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.game-host {
+  flex: 1;
+  position: relative;
+}
+
+.placeholder-game {
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--text-muted);
+}
