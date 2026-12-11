@@ -15,7 +15,33 @@ test('首頁渲染選單與遊戲卡', async ({ page }) => {
   await page.goto('./');
   await expect(page.getByRole('heading', { level: 1, name: '遊戲合集' })).toBeVisible();
   await expect(page.locator('.game-card')).toHaveCount(1);
+  await expect(page.locator('.game-card-meta')).toHaveText('尚未遊玩');
   await expect(page.locator('#game-view')).toBeHidden();
+});
+
+test('核心動作得分，返回後選單卡片顯示最佳紀錄並在重載後保留', async ({ page }) => {
+  await page.goto('./');
+  await page.locator('.game-card[data-game-id="placeholder"]').click();
+  await page.keyboard.press('Space');
+  await page.getByRole('button', { name: '得分' }).click();
+  await expect(page.getByTestId('placeholder-score')).toHaveText('分數 2');
+  await page.getByRole('button', { name: '← 返回選單' }).click();
+  await expect(page.locator('.game-card-meta')).toHaveText('最佳 2 分');
+  await page.reload();
+  await expect(page.locator('.game-card-meta')).toHaveText('最佳 2 分');
+  const stored = await page.evaluate(() => localStorage.getItem('game-hub:placeholder:best'));
+  expect(stored).toBe('2');
+});
+
+test('Esc 從遊戲回選單，遊戲區清空、強調色還原', async ({ page }) => {
+  await page.goto('./');
+  await page.locator('.game-card').first().click();
+  await expect(page.getByTestId('placeholder-game')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#menu')).toBeVisible();
+  await expect(page.locator('#game-host')).toBeEmpty();
+  const accent = await page.locator('#game-view').evaluate((el) => (el as HTMLElement).style.getPropertyValue('--accent'));
+  expect(accent).toBe('');
 });
 
 test('點卡進遊戲頁，瀏覽器返回鍵回選單', async ({ page }) => {

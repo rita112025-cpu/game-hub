@@ -73,3 +73,12 @@
 - **keyboard**：每個遊戲 mount 時 `createKeyboard()` 建一個 scope；每種事件只在 target 上掛一個 listener，沒有綁定就移除，`unbindAll()` 後零殘留。比對 `event.key` 或 `event.code`，單一字元不分大小寫。
 - **timer**：`createLoop` 包 RAF，暫停期間不計入 dt、第一幀 dt 為 0，不夾 dt 上限（各遊戲保留原本的夾值）。另有 `createTimerScope` 追蹤 `setTimeout`／`setInterval`，`clearAll()` 一次清光，給 whack-a-mole 這類不用 RAF 的遊戲在 unmount 時零殘留；計時器的「暫停」語意留到 S5 依原碼決定。
 - **theme**：`applyTheme(root, token)` 套 `--accent` 與額外 `--*` 變數，回傳的還原函式恢復成套用前的原值。
+
+## D-10 adapter 契約落地細節（已定，S3）
+
+- `GameAdapter`／`GameContext` 欄位照 CLAUDE.md 第 5 節，未增刪。`GameProgress` 定為三個選填欄位：`stars {earned,total}`、`levels {reached,total}`、`best {value,unit}`，選單依有值的欄位組字串。
+- `progress()` 不需先 mount，所以 adapter 由工廠建立：`create({ storage })`，註冊表以 `{ id, create }` 登記，建立時檢查 id 一致與不重複。mount 時 `ctx.storage` 與工廠拿到的是同一個實例。
+- 契約補一條語意：`unmount()` 必須可重複呼叫。mount 尚未完成就離開時，殼層會先 unmount，等 mount 結束後再呼叫一次。
+- 殼層每次 mount 都建立獨立的 `.game-slot` 給遊戲，晚到的 mount 只會寫進已移除的 slot，不會蓋到下一個遊戲。
+- 殼層在離開遊戲時固定做：`adapter.unmount()` → `channel.stopAll()` → 還原主題 → 移除 slot → `audio.suspend()`；`unmount` 丟錯時仍完成其餘清理並以 `reportError` 回報。mount 失敗時顯示錯誤訊息並呼叫 unmount 清理。
+- 殘留檢查共用 `tests/support/residue.ts`：RAF 排隊數、window/document 監聽數、計時器數（先推進一幀讓 jsdom 內部渲染排程跑完）、未停止的振盪器數。之後每個遊戲的 adapter 測試都用它。

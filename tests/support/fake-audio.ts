@@ -21,8 +21,12 @@ export class FakeOscillator extends FakeNode {
   type: OscillatorType = 'sine';
   frequency = new FakeParam();
   onended: (() => void) | null = null;
+  /** 被不帶時間地 stop()（立即停止）過。 */
+  stoppedNow = false;
   start = vi.fn();
-  stop = vi.fn();
+  stop = vi.fn((when?: number) => {
+    if (when === undefined) this.stoppedNow = true;
+  });
 }
 
 export class FakeAudioContext {
