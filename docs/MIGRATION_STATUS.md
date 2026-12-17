@@ -6,7 +6,7 @@
 | B1 | echo | ✅ 已接入（2026-12-17） | `faf7a7e` |
 | B1 | jigsaw | ✅ 已接入（2026-12-17） | `29e9d0e` |
 | B2 | whack-a-mole | ✅ 已接入（2026-12-17） | `0cb5e68` |
-| B2 | marbles | 未開始 | `9beb2b2` |
+| B2 | marbles | ✅ 已接入（2026-12-17） | `9beb2b2` |
 | B3 | neon-serpent | 未開始 | `04d1acf` |
 | B3 | beatcraft | 未開始 | `3f7c956` |
 | B4 | xiangqi | 未開始 | `e0028f6` |
@@ -269,3 +269,68 @@
 
 - 實際玩一局的節奏手感與音效（自動測試以假時鐘與假音訊驗證）。
 - 手機上炸彈的震動。
+
+## marbles
+
+### 搬移對照（原 `index.html` → 新位置）
+
+| 原碼 | 新位置 |
+| --- | --- |
+| 畫面尺寸（L162）、幾何與物理常數（L182–L188）、連擊／好運／金珠（L191–L194）、洞口與彈墊（L196–L206）、連擊倍率（L313）、蓄力與拉桿（L368、L697、L743）、`rankFor`（L761–L767）、`QUIPS`（L275） | `src/games/marbles/engine/rules.ts`（另拆出 `comboMult`、`launchSpeed`） |
+| 釘陣產生與篩選（L207–L227） | `src/games/marbles/engine/board.ts`（`buildPins`、`DIVIDERS`） |
+| `collideCircle`、`step`（L333–L431） | `src/games/marbles/engine/physics.ts`（出聲、粒子、計分改成在原位置呼叫 emit） |
+| 狀態、`laneBall`／`loadBall`、`award` 與 `jackpot` 的數值部分、連擊與好運倒數、`press`／`release`、`startGame`／`endGame` | `src/games/marbles/engine/round.ts` |
+| HTML 結構（L128–L158） | `src/games/marbles/views/dom.ts`（id 改 `data-ref`；外層加 `.marbles-layout`） |
+| CSS（L11–L123） | `src/games/marbles/views/marbles.css`（加 `.marbles-root` 範圍；body 的背景與版面移到根元素與 `.marbles-layout`） |
+| `beep`、`fanfare`（L242–L255） | `src/games/marbles/views/sfx.ts`（走 hub audio channel） |
+| `fitCanvas`、`burst`、`roundTopPath`／`lantern`／`drawBoard`／`drawBall`／`drawBits`／`drawFlashes`／`drawScene`、特效推進 | `src/games/marbles/views/render.ts` |
+| `hud`、`toast`／`quip`、`updateComboUI`／`updateFeverUI`、`frame`、輸入（L238–L758 的畫面部分） | `src/games/marbles/views/controller.ts` |
+| 啟動（L790–L791） | `src/games/marbles/adapter.ts` |
+
+### 決策
+
+- **中途離開**：照原碼不存分（原碼只在 10 顆打完時寫最高分）。
+- **版面**：手機直排與桌機（≥1000px）左側欄＋機台都保留。機台寬度的視窗高度算式多扣返回列高度（`--game-bar-h`），手機上整台仍落在一屏內。
+- **音效**：原版沒有靜音按鈕，不另外加，跟隨 hub 總開關。原碼的 `unlockAudio` 由 hub audio 在第一次出聲時建立或恢復 AudioContext 取代。`fanfare` 原碼用 setTimeout 每 90 ms 一個音，改用音訊時鐘的 `when` 排程，間隔相同。
+- **計時**：繪圖改用 `createLoop`（第一幀 dt 為 0，原碼是載入到第一幀的時間，之後同樣夾在 0.033 秒）；提示、連擊徽章、中大獎後的延遲提示改走 TimerScope；叮聲節流與提示時間改用注入的時間來源。
+- **亂數**：碰撞偏移、卡住偵測、金珠、顏色、粒子、俏皮話、畫面震動全部改為注入（預設 `Math.random`），取用順序與原碼相同。
+- **彈墊閃光**：原碼寫在模組層級的 `bumpers` 常數上，改成每局一份，常數本身不變。
+- **外部字型**：不載入 Google Fonts（Bungee、Noto Sans TC），字型清單照原碼保留；分數與畫布上的格子數字改由系統字型顯示，字形和原版不同。
+- **選單進度**：有最高分時顯示「最佳 N 分」，否則「尚未遊玩」。不需要改 hub。
+- **canvas 無法使用**時掛載失敗，由 hub 顯示錯誤訊息。
+
+### 存檔遷移
+
+- `marble-best` → `game-hub:marbles:best`：hub 首次讀取時原樣搬一次，舊鍵保留。
+
+### 原碼行為紀錄（照舊保留，未修改）
+
+1. 彈珠一離開發射道就裝填下一顆，場上可以同時有好幾顆。
+2. 力道不夠時彈珠滑回拉桿上，不少一顆；要等彈珠停在拉桿上才能再蓄力。
+3. 每局保證至少一顆金珠：前面都沒出現時，最後一顆變「壓軸金珠」。中大獎送的 2 顆也算在「最後一顆」的判定裡。
+4. 連擊倍率是 `1 + floor(combo/2)`：連擊 2 才 ×2、4 才 ×3，最高 ×5；5 秒內沒再得分就歸零。
+5. 實際得分 = 格子分數 × 連擊 × 好運（×2）× 金珠（×3）。得分 ≥300 顯示大提示，≥800 為特大提示；其餘 30% 機率冒一句俏皮話（前一個提示還在時不冒）。
+6. 物理每幀最多推進 0.033 秒（畫面卡頓時彈珠變慢，不會穿牆）；結果與幀率有關。彈珠幾乎靜止超過 1.2 秒會被推一下。
+7. 分數高於最高分才更新（同分不算）。
+
+### 未整併功能
+
+- **Google Fonts**（L7–L8）：見決策。
+
+### 測試
+
+| 層 | 檔案 | 數量 |
+| --- | --- | --- |
+| 單元 | `tests/games/marbles/rules.test.ts`（紅線表常數、連擊倍率、發射速度、排名門檻、俏皮話） | 23 |
+| 單元 | `tests/games/marbles/board.test.ts`（116 根釘子逐顆對照原版、隔板、間隙） | 4 |
+| 單元 | `tests/games/marbles/physics.test.ts`（6 條軌跡逐步對照原版：全力／半力／力道不足發射、場上落下、彈墊、中央杯；卡住偵測；拉桿停靠點；碰撞） | 10 |
+| 單元 | `tests/games/marbles/round.test.ts`（裝填與亂數順序、金珠機率與保底、計分倍率、中大獎、倒數、拉桿、結束） | 18 |
+| adapter | `tests/games/marbles/adapter.test.ts`（開局、蓄力發射、滑回、畫面按住、裝填時機、空白鍵與 Enter、金珠提示、打完一局新紀錄與排名、未破紀錄、中途離開不存分、殘留歸零、canvas 失敗、遷移） | 17 |
+| Playwright | `tests/games/marbles/marbles.spec.ts`（拉桿發射得分→中途返回不存分、空白鍵打完一局→新紀錄→選單最高分、遷移與重載、一屏版面與桌機側欄）× 3 viewport | 4 × 3 |
+
+物理對照值是把原 repo 的 `step`／`collideCircle` 原樣執行、用同一個種子亂數與固定子步算出的。
+
+### 手動驗證項
+
+- 實際玩一局的手感、音效與聲光（自動測試以假時鐘、假音訊、假畫布驗證）。
+- 手機觸控按住拉桿或畫面蓄力。

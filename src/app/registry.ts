@@ -3,6 +3,7 @@ import { createBingoAdapter } from '../games/bingo/adapter';
 import { createEchoAdapter } from '../games/echo/adapter';
 import { createJigsawAdapter } from '../games/jigsaw/adapter';
 import { createWamAdapter } from '../games/whack-a-mole/adapter';
+import { createMarblesAdapter } from '../games/marbles/adapter';
 import type { AdapterFactory, GameAdapter, GameStorage } from './types';
 
 export interface GameEntry {
@@ -20,6 +21,7 @@ export const GAME_ENTRIES: readonly GameEntry[] = [
   { id: 'echo', create: (deps) => createEchoAdapter(deps) },
   { id: 'jigsaw', create: (deps) => createJigsawAdapter(deps) },
   { id: 'whack-a-mole', create: (deps) => createWamAdapter(deps) },
+  { id: 'marbles', create: (deps) => createMarblesAdapter(deps) },
 ];
 
 export function createRegistry(entries: readonly GameEntry[], storageFor: (id: string) => GameStorage): Registry {

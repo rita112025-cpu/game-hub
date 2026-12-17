@@ -1,0 +1,120 @@
+/* 搬移自 night-market-marbles index.html L11–L123。全部限定在 .marbles-root 內：
+   原碼 body 的夜空背景改掛在 .marbles-root，body 的版面（手機直排、桌機左側欄＋機台）改掛在 .marbles-layout。
+   機台寬度的視窗高度算式多扣 hub 返回列高度，讓整台仍落在一屏內。不載入外部字型（見 MIGRATION_STATUS）。
+   keyframes 改名 marbles-sign-glow，避免與其他遊戲撞名。 */
+.marbles-root{
+  --night:#1d1530;      /* page ground: night-market sky */
+  --wood:#8a4b22;       /* cabinet frame */
+  --wood-dark:#5a2c12;
+  --face:#f3e3bf;       /* painted board face */
+  --lantern:#e8432e;    /* red lantern accent */
+  --brass:#d9a441;
+  --ink:#fff5e2;
+  --muted:#b9a8d6;
+  --display:"Bungee","Noto Sans TC",system-ui,sans-serif;
+  --body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --marbles-bar:var(--game-bar-h,62px);
+  color-scheme:dark;
+  flex:1;box-sizing:border-box;
+  min-height:calc(100vh - var(--marbles-bar));
+  min-height:calc(100dvh - var(--marbles-bar));
+  background:radial-gradient(ellipse at 50% -10%,#3b2457 0%,var(--night) 60%);
+  background-color:var(--night);
+  color:var(--ink);font-family:var(--body);
+  user-select:none;-webkit-user-select:none;overflow-x:hidden;
+}
+.marbles-root .marbles-layout{box-sizing:border-box;min-height:inherit;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:12px;
+  display:flex;flex-direction:column;align-items:center;gap:10px;
+}
+.marbles-root .side{display:contents}
+.marbles-root header{order:1;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;justify-content:center}
+.marbles-root .hud{order:2}
+.marbles-root .board-wrap{order:3}
+.marbles-root .controls{order:4}
+.marbles-root .hint{order:5}
+.marbles-root h1{font-weight:900;font-size:1.6rem;margin:0;letter-spacing:.12em;color:var(--ink);
+  text-shadow:0 0 12px rgba(232,67,46,.7);animation:marbles-sign-glow 2.6s ease-in-out infinite alternate}
+@keyframes marbles-sign-glow{
+  from{text-shadow:0 0 10px rgba(232,67,46,.55)}
+  to{text-shadow:0 0 22px rgba(255,180,60,.9),0 0 42px rgba(232,67,46,.5)}
+}
+.marbles-root .sub{color:var(--muted);font-size:.85rem}
+.marbles-root .hud{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(100%,400px)}
+.marbles-root .stat{background:rgba(0,0,0,.28);border:1px solid rgba(217,164,65,.35);border-radius:8px;padding:6px 10px}
+.marbles-root .stat .k{font-size:.7rem;color:var(--muted);letter-spacing:.1em}
+.marbles-root .stat .v{font-family:var(--display);font-size:1.24rem;color:var(--brass);font-variant-numeric:tabular-nums}
+.marbles-root .board-wrap{position:relative;width:min(100%,400px,calc((100dvh - 256px - var(--marbles-bar)) * 360 / 620));max-width:100%}
+.marbles-root canvas{display:block;width:100%;height:auto;aspect-ratio:360/620;border-radius:22px 22px 10px 10px;
+  box-shadow:0 18px 40px rgba(0,0,0,.55);touch-action:none}
+.marbles-root .overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+  background:rgba(29,21,48,.8);border-radius:22px 22px 10px 10px;text-align:center;padding:20px}
+.marbles-root .overlay h2{margin:0;font-weight:900;font-size:1.5rem}
+.marbles-root .overlay p{margin:0;color:var(--muted);max-width:28ch;line-height:1.7;font-size:.92rem}
+.marbles-root .overlay .big{font-family:var(--display);font-size:2.4rem;color:var(--brass)}
+.marbles-root .controls{display:flex;gap:10px;align-items:center;width:min(100%,400px)}
+.marbles-root .meter{flex:1;height:14px;border-radius:7px;background:rgba(0,0,0,.35);border:1px solid rgba(217,164,65,.35);overflow:hidden}
+.marbles-root .meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--brass),var(--lantern))}
+.marbles-root button{font-family:var(--body);font-weight:900;font-size:1rem;color:var(--ink);background:var(--lantern);
+  border:0;border-radius:10px;padding:12px 18px;cursor:pointer;box-shadow:0 4px 0 #8f2316;touch-action:none}
+.marbles-root button:active,.marbles-root button.held{transform:translateY(3px);box-shadow:0 1px 0 #8f2316}
+.marbles-root button:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+.marbles-root .hint{font-size:.78rem;color:var(--muted);text-align:center}
+.marbles-root .toast{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);width:92%;text-align:center;
+  font-family:var(--display);font-size:2rem;line-height:1.15;padding:0 4px;
+  color:var(--brass);text-shadow:0 2px 0 var(--wood-dark);pointer-events:none;opacity:0;transition:opacity .2s}
+.marbles-root .toast.show{opacity:1}
+.marbles-root .toast.big{top:32%;font-size:2.1rem;color:#ffe9a8;text-shadow:0 3px 0 #8f2316,0 0 26px rgba(255,180,60,.85)}
+.marbles-root .toast.small{top:58%;font-size:1.05rem;color:#ffe9a8;letter-spacing:.04em;text-shadow:0 2px 0 rgba(60,20,10,.6)}
+/* combo badge + fever timer live on the board, so the page layout never shifts */
+.marbles-root .combo{position:absolute;top:10px;left:50%;translate:-50% 0;display:flex;align-items:baseline;gap:6px;
+  padding:4px 11px;border-radius:999px;background:rgba(232,67,46,.92);border:2px solid var(--brass);
+  color:#fff5e2;text-shadow:0 2px 0 rgba(0,0,0,.35);pointer-events:none;white-space:nowrap;
+  transform-origin:center;transition:transform .12s ease-out}
+.marbles-root .combo b{font-family:var(--display);font-size:1.25rem;line-height:1}
+.marbles-root .combo span{font-size:.68rem;letter-spacing:.08em}
+.marbles-root .combo.pop{transform:scale(1.16)}
+.marbles-root .fever{position:absolute;left:10px;right:10px;bottom:10px;height:8px;border-radius:999px;
+  background:rgba(0,0,0,.45);border:1px solid rgba(217,164,65,.65);overflow:hidden;pointer-events:none}
+.marbles-root .fever i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ffe9a8,var(--lantern));
+  transform-origin:left center}
+.marbles-root [hidden]{display:none!important}
+@media (max-width:340px){ .marbles-root .hint{font-size:.7rem} }
+/* Desktop: cabinet fills the window height, info moves to a side rail */
+@media (min-width:1000px){
+  .marbles-root .marbles-layout{
+    display:grid;
+    grid-template-columns:minmax(300px,380px) auto;
+    align-content:center;
+    align-items:start;
+    justify-content:center;
+    column-gap:clamp(28px,4vw,64px);
+    max-width:1240px;
+    margin-inline:auto;
+    padding:20px clamp(24px,4vw,64px);
+  }
+  .marbles-root .side{grid-column:1;align-self:center;display:flex;flex-direction:column;gap:14px;width:100%;box-sizing:border-box;
+    padding:22px;border-radius:20px;border:1px solid rgba(217,164,65,.22);
+    background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(0,0,0,.2));
+    box-shadow:0 20px 50px rgba(0,0,0,.35)}
+  .marbles-root header{flex-direction:column;align-items:flex-start;gap:4px}
+  .marbles-root h1{font-size:2.2rem}
+  .marbles-root .sub{font-size:.9rem}
+  .marbles-root .board-wrap{grid-column:2;width:min(calc((100dvh - 48px - var(--marbles-bar)) * 360 / 620),600px)}
+  .marbles-root .hud{grid-template-columns:1fr;width:100%}
+  .marbles-root .stat{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:9px 14px}
+  .marbles-root .stat .v{font-size:1.6rem}
+  .marbles-root .controls{width:100%}
+  .marbles-root .controls button{padding:14px 22px;font-size:1.05rem}
+  .marbles-root .hint{width:100%;text-align:left;font-size:.82rem}
+  .marbles-root .overlay h2{font-size:2rem}
+  .marbles-root .overlay p{font-size:1rem;max-width:34ch}
+  .marbles-root .overlay .big{font-size:3rem}
+  .marbles-root .overlay button{padding:14px 26px;font-size:1.1rem}
+}
+@media (prefers-reduced-motion:reduce){
+  .marbles-root h1{animation:none}
+  .marbles-root .combo{transition:none}
+}
