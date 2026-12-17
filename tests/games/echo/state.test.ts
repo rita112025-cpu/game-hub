@@ -108,3 +108,13 @@ describe('脈衝', () => {
     expect(s.segs.some((g) => g.litAt === 400)).toBe(true);
   });
 });
+
+describe('時間戳早於脈衝發出時間（RAF 與 performance.now 的差距）', () => {
+  it('updateWaves 不照亮任何牆、也不移除這一波', () => {
+    const s = createState(1);
+    firePulse(s, 1000);
+    updateWaves(s, 990);
+    expect(s.segs.every((g) => g.litAt === -1e9)).toBe(true);
+    expect(s.waves).toHaveLength(1);
+  });
+});

@@ -44,6 +44,9 @@ export function drawFrame(ctx: CanvasRenderingContext2D, S: EchoState, L: Layout
     const w = S.waves[i],
       p = (now - w.t0) / WAVE_MS;
     const r = p * WAVE_R;
+    // RAF 時間戳可能早於發出脈衝時記下的 performance.now()，此時半徑為負，arc 會拋錯。
+    // 原碼在這裡拋錯後仍會繼續下一幀；hub 的迴圈拋錯即停止，所以這一幀先不畫這一圈。
+    if (r < 0) continue;
     ctx.strokeStyle = 'rgba(79,209,255,' + (0.5 * (1 - p)).toFixed(3) + ')';
     ctx.lineWidth = 2;
     ctx.beginPath();

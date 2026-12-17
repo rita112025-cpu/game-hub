@@ -243,3 +243,21 @@ describe('舊存檔遷移與進度', () => {
     s.adapter.unmount();
   });
 });
+
+describe('繪圖迴圈的時間戳', () => {
+  it('幀時間戳早於發出脈衝的時間時不拋錯，迴圈繼續', async () => {
+    const backend = memory();
+    const storage = createGameStorage('echo', backend);
+    const audio = createAudioEngine(fakeFactory().factory).channel('echo');
+    const adapter = createEchoAdapter({ storage }, { rng: () => 0.5, now: () => 1000 });
+    const host = document.createElement('div');
+    document.body.append(host);
+    await adapter.mount(host, { storage, audio, theme: { accent: adapter.accent }, onExit: () => undefined });
+    key(' ');
+    expect(() => probe.flushFrame(990)).not.toThrow();
+    expect(probe.pendingFrames).toBe(1);
+    expect(() => probe.flushFrame(1400)).not.toThrow();
+    expect(canvas.calls.get('arc')).toBeGreaterThan(0);
+    adapter.unmount();
+  });
+});
