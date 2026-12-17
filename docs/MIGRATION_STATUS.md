@@ -3,7 +3,7 @@
 | 批次 | 遊戲 | 狀態 | 來源 commit |
 | --- | --- | --- | --- |
 | B1 | bingo | ✅ 已接入（2026-12-11） | `bf4ebd9` |
-| B1 | echo | 未開始 | `faf7a7e` |
+| B1 | echo | ✅ 已接入（2026-12-17） | `faf7a7e` |
 | B1 | jigsaw | 未開始 | `29e9d0e` |
 | B2 | whack-a-mole | 未開始 | `0cb5e68` |
 | B2 | marbles | 未開始 | `9beb2b2` |
@@ -72,3 +72,68 @@
 
 - 實際打到過關，看彩帶與結算視窗（自動測試只驗證結算流程，不保證過關或失敗哪一種）。
 - 音效實聽：七種音色與原版一致。
+
+---
+
+## echo
+
+### 搬移對照（原 `index.html` → 新位置）
+
+| 原碼 | 新位置 |
+| --- | --- |
+| `mulberry32`、`DIRS`、`genMaze`、`canMove`、`shortestPath`（L57–L98） | `src/games/echo/engine/maze.ts`（逐字搬移、補型別） |
+| `pulseBudget`、`starsFor`、`levelSize`、`levelSeed`、`WAVE_MS`／`FADE_MS`／`WAVE_R`（L99–L105） | `src/games/echo/engine/rules.ts`（另定 `FAIL_DELAY_MS = WAVE_MS + 100`） |
+| `buildSegs`、`startLevel` 狀態、`firePulse`／`bump`／`move`／`checkEmpty`／`fail`、`frame` 內的脈衝照牆 | `src/games/echo/engine/state.ts`（時間由呼叫端傳入；`updateWaves`） |
+| `loadProgress`、`win` 的存檔部分（L111–L119、L179–L181） | `src/games/echo/engine/save.ts` |
+| HTML 結構（L33–L51） | `src/games/echo/views/dom.ts`（id 改 `data-ref`） |
+| CSS（L8–L29） | `src/games/echo/views/echo.css`（加 `.echo-root` 範圍） |
+| `resize`、`frame` 繪圖（L159–L167、L221–L291） | `src/games/echo/views/render.ts` |
+| `updateHUD`、`showOverlay`、`win`／`fail` 流程、滑動、按鈕、resize 監聽（L149–L326） | `src/games/echo/views/controller.ts` |
+| 鍵盤（L307–L316）、啟動（L329–L337） | `src/games/echo/adapter.ts` |
+
+### 決策
+
+- **滿版高度**：hub 返回列改為固定高度 `--game-bar-h`（62px），echo 根元素高度為 `100dvh - --game-bar-h`（舊瀏覽器退回 `100vh`），畫面不捲動。原版頂端的 `safe-area-inset-top` 由 hub 返回列取代，不再加在遊戲內。
+- **選單進度**：關卡無上限，`GameProgress` 的 `stars.total`、`levels.total` 改為選填；沒有總數時顯示「★ 總星數 · 已到第 N 關」。
+- **RAF 迴圈**：原版 `requestAnimationFrame(frame)` 永不停止，改用 `common/timer` 的 `createLoop`，離開時停止。
+- **計時與監聽**：失敗判定的 900 ms 計時改走 TimerScope；window resize 與 `ResizeObserver` 在離開時解除；遊戲區的滑動與按鈕監聽以 `AbortController` 一次解除。
+- **撞牆抖動**的亂數改為注入（預設 `Math.random`）；迷宮仍由種子決定。
+- **canvas 無法使用**時掛載失敗，由 hub 顯示錯誤訊息（原版會直接拋錯）。
+- **音效**：原碼沒有，不新增（D-08），`ctx.audio` 不使用。
+
+### 存檔遷移
+
+- 舊鍵 `echoMaze.v1` → `game-hub:echo:progress`：hub 首次讀取時原樣搬一次，舊鍵保留。形狀 `{ unlocked, best: { 關卡編號: 星數 } }` 不變。
+- 檢查規則同原碼：`unlocked` 是數字且 `best` 是物件才採用，否則視為新玩家。
+
+### 原碼行為紀錄（照舊保留，未修改）
+
+1. 撞牆會扣一次脈衝，並照亮附近的牆。
+2. 脈衝用到 0（不論發脈衝或撞牆）後 900 ms 判定失敗；這段時間不能移動，即使出口只差一步。
+3. 「重試」沿用同一個種子；「下一關」、◀ ▶ 換關改用該關預設種子。
+4. 從第 25 關起迷宮固定 14×14，關卡無上限。
+5. 開局從已解鎖的最高關開始。
+6. 結算視窗開著時 Enter 會按「下一關」（過關）或「重試」（失敗）；方向鍵與空白鍵在非遊戲狀態下無作用但仍 `preventDefault`。
+
+### 未整併功能
+
+- **網址參數 `?level=N&seed=M`**（L328–L335）：hub 用 hash 路由，無法帶入。HUD 仍顯示種子。原碼中只為此保留的 `seedOverride` 變數也一併拿掉。
+
+### 測試
+
+| 層 | 檔案 | 數量 |
+| --- | --- | --- |
+| 單元 | `tests/games/echo/maze.test.ts`（固定種子迷宮與原版逐格相同、完美迷宮、邊界） | 10 |
+| 單元 | `tests/games/echo/rules.test.ts`（常數、關卡公式、11 關路徑長與脈衝預算對照原版、星星門檻） | 38 |
+| 單元 | `tests/games/echo/state.test.ts`（開局、最短路徑過關、撞牆、脈衝、ending、照牆） | 12 |
+| 單元 | `tests/games/echo/save.test.ts`（讀檔檢查、過關紀錄） | 10 |
+| adapter | `tests/games/echo/adapter.test.ts`（HUD、繪圖迴圈、鍵盤／按鈕／滑動、過關與 Enter、900 ms 失敗、殘留歸零、ResizeObserver、遷移） | 16 |
+| Playwright | `tests/games/echo/echo.spec.ts`（開局→脈衝→返回、按鈕與滑動、遷移與重載、滿版版面）× 3 viewport | 4 × 3 |
+
+快照值（第 1 關與 8×8 種子 12345 的迷宮、11 關的路徑長）是直接執行原 repo `<CORE>` 區段算出的。
+
+### 手動驗證項
+
+- 實際用手機滑動走完一關（自動測試以滑鼠事件模擬滑動）。
+- 失敗後的整張迷宮揭露、出口方塊與出口方向微光的外觀。
+

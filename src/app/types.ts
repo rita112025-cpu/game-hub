@@ -7,10 +7,10 @@ export type { GameStorage, HubAudio, ThemeToken };
 
 /** 給選單顯示的進度摘要；各欄位依遊戲有無該概念選填。 */
 export interface GameProgress {
-  /** 星數制遊戲：已得星數／可得總星數。 */
-  stars?: { earned: number; total: number };
-  /** 關卡制遊戲：已到達（解鎖）關卡／總關卡數。 */
-  levels?: { reached: number; total: number };
+  /** 星數制遊戲：已得星數／可得總星數（關卡無上限的遊戲省略 total）。 */
+  stars?: { earned: number; total?: number };
+  /** 關卡制遊戲：已到達（解鎖）關卡／總關卡數（關卡無上限的遊戲省略 total）。 */
+  levels?: { reached: number; total?: number };
   /** 最佳紀錄，unit 例如「分」「秒」。 */
   best?: { value: number; unit: string };
 }

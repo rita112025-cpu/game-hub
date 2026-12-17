@@ -7,8 +7,14 @@ export const PROGRESS_ERROR_TEXT = '進度讀取失敗';
 
 export function formatProgress(progress: GameProgress): string {
   const parts: string[] = [];
-  if (progress.stars) parts.push(`★ ${progress.stars.earned} / ${progress.stars.total}`);
-  if (progress.levels) parts.push(`第 ${progress.levels.reached} / ${progress.levels.total} 關`);
+  if (progress.stars) {
+    const { earned, total } = progress.stars;
+    parts.push(total === undefined ? `★ ${earned}` : `★ ${earned} / ${total}`);
+  }
+  if (progress.levels) {
+    const { reached, total } = progress.levels;
+    parts.push(total === undefined ? `已到第 ${reached} 關` : `第 ${reached} / ${total} 關`);
+  }
   if (progress.best) parts.push(`最佳 ${progress.best.value} ${progress.best.unit}`);
   return parts.length ? parts.join(' · ') : NO_PROGRESS_TEXT;
 }
