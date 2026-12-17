@@ -19,6 +19,7 @@ describe('formatProgress', () => {
     [{}, NO_PROGRESS_TEXT],
     [{ stars: { earned: 12, total: 72 } }, '★ 12 / 72'],
     [{ levels: { reached: 5, total: 24 } }, '第 5 / 24 關'],
+    [{ stars: { earned: 6 }, levels: { reached: 6 } }, '★ 6 · 已到第 6 關'],
     [{ best: { value: 420, unit: '分' } }, '最佳 420 分'],
     [
       { stars: { earned: 3, total: 36 }, levels: { reached: 2, total: 12 }, best: { value: 1800, unit: '分' } },
