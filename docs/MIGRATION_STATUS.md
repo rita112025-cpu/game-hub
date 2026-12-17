@@ -5,7 +5,7 @@
 | B1 | bingo | ✅ 已接入（2026-12-11） | `bf4ebd9` |
 | B1 | echo | ✅ 已接入（2026-12-17） | `faf7a7e` |
 | B1 | jigsaw | ✅ 已接入（2026-12-17） | `29e9d0e` |
-| B2 | whack-a-mole | 未開始 | `0cb5e68` |
+| B2 | whack-a-mole | ✅ 已接入（2026-12-17） | `0cb5e68` |
 | B2 | marbles | 未開始 | `9beb2b2` |
 | B3 | neon-serpent | 未開始 | `04d1acf` |
 | B3 | beatcraft | 未開始 | `3f7c956` |
@@ -212,3 +212,60 @@
 - 深色系統主題下的外觀。
 - 手機觸控拖曳的手感（自動測試以滑鼠事件模擬）。
 
+## whack-a-mole
+
+### 搬移對照（原 `index.html` → 新位置）
+
+| 原碼 | 新位置 |
+| --- | --- |
+| `GAME_SECONDS`（L242）、`POINTS`（L306）、`progress`（L316–L318）、`pickKind`（L321–L332）、停留與間隔公式（L348–L352）、`whack` 與 `start` 的數值與時序 | `src/games/whack-a-mole/engine/rules.ts`（另拆出 `stayFor`、`gapFor`、`gainFor`） |
+| `setScore`、`hide` 的連擊判定、`spawn` 選洞與抽角色、`whack` 計分、`start`、倒數、`end` 的最高分判定 | `src/games/whack-a-mole/engine/round.ts`（純函式，時間與亂數由呼叫端傳入） |
+| HTML 結構與角色 SVG（L157–L238） | `src/games/whack-a-mole/views/dom.ts`（id 改 `data-ref`；`<template>` 改字串常數） |
+| CSS（L11–L152） | `src/games/whack-a-mole/views/whack-a-mole.css`（加 `.wam-root` 範圍；草地背景從 body 移到根元素；keyframes 改名 `wam-pop`） |
+| `tone`（L280–L290） | `src/games/whack-a-mole/views/sfx.ts`（走 hub audio channel，參數逐字保留） |
+| `popText`、各函式的畫面與音效部分、洞的輸入、按鈕、`visibilitychange`、開局前探頭畫面（L297–L456） | `src/games/whack-a-mole/views/controller.ts` |
+| 數字鍵 1–9（L400–L403） | `src/games/whack-a-mole/adapter.ts`（走 `common/keyboard`） |
+
+### 決策
+
+- **hub 音效加 `slide`**：原碼 `tone()` 的滑音參數（頻率指數滑到 `max(40, freq + slide)`）加進 `common/audio.ts` 的 `ToneOptions`，選填，不傳時行為不變。
+- **靜音存檔**：照原碼存在 `game-hub:whack-a-mole:muted`；按鈕切換的是 whack-a-mole 自己的 audio channel。
+- **玩到一半離開**：安靜結束這一局。分數較高仍存成最高分，但不出聲、不顯示結算畫面。切到背景分頁照原碼結束並顯示結算畫面。
+- **計時**：原碼沒有暫停，所以不加暫停（回答 D-09 留下的問題）。開局 400 ms、每秒倒數、停留、間隔、打中後 180 ms、彈字 650 ms、音效延遲 70／80／150 ms 全部改走 TimerScope，離開時一次清光。
+- **AudioContext**：原碼在按「開始」時建立；hub 由 audio 模組在第一次出聲時建立，時機相同（開始時會播開局音）。
+- **外部字型**：不載入 Google Fonts（Lilita One、Noto Sans TC），字型清單照原碼保留，改由系統字型顯示；標題、分數的字形和原版不同。
+- **選單進度**：有最高分時顯示「最佳 N 分」，否則「尚未遊玩」。不需要改 hub。
+
+### 存檔遷移
+
+- `wam-best` → `game-hub:whack-a-mole:best`、`wam-muted` → `game-hub:whack-a-mole:muted`：hub 首次讀取時各自原樣搬一次，舊鍵保留。
+
+### 原碼行為紀錄（照舊保留，未修改）
+
+1. 地鼠、金地鼠、頭盔地鼠、忍者地鼠沒被打到就縮回去時連擊歸零；炸彈、鬧鐘縮回去不影響連擊。頭盔只敲一下就逃走也會斷連擊。
+2. 打到炸彈扣 20 分並讓連擊歸零，分數最低到 0。
+3. 頭盔地鼠第一下只發出「叮！」並出現裂痕，不計分、不影響連擊。
+4. 鬧鐘加時可以讓時間超過 30 秒；剩 ≤5 秒時數字變紅並滴答，加時後超過 5 秒才恢復。
+5. 分數高於最高分才更新最高分（同分不算）；分數大於 0 才顯示「新紀錄！」。
+6. 打中後 180 ms 洞才空出來，這段時間同一個洞不會冒出新角色。
+7. 炸彈讓手機震動 80 ms（瀏覽器支援時）。
+8. 回合結束時收起所有洞不會斷連擊；開局才把連擊歸零。
+
+### 未整併功能
+
+- **Google Fonts**（L7–L8）：見決策。
+
+### 測試
+
+| 層 | 檔案 | 數量 |
+| --- | --- | --- |
+| 單元 | `tests/games/whack-a-mole/rules.test.ts`（常數、`pickKind` 各區間邊界與抽樣比例、停留下限、間隔、進度、得分） | 43 |
+| 單元 | `tests/games/whack-a-mole/round.test.ts`（開局、亂數取用順序、只選空洞、各角色計分、連擊加倍與歸零、倒數、最高分判定） | 25 |
+| 單元 | `tests/hub/audio.test.ts` 新增 `slide` 兩項（滑音目標、最低 40 Hz）與「不傳時不滑音」 | 2（＋1 斷言） |
+| adapter | `tests/games/whack-a-mole/adapter.test.ts`（探頭畫面、開局時序、點擊／數字鍵／Enter、連擊、炸彈震動、頭盔、鬧鐘與變紅、30 秒結算、背景分頁、音色、靜音存檔、中途離開、殘留歸零、遷移） | 20 |
+| Playwright | `tests/games/whack-a-mole/whack-a-mole.spec.ts`（固定亂數與時鐘：點擊與數字鍵打中→30 秒→新紀錄→選單最高分、遷移與重載、版面）× 3 viewport | 3 × 3 |
+
+### 手動驗證項
+
+- 實際玩一局的節奏手感與音效（自動測試以假時鐘與假音訊驗證）。
+- 手機上炸彈的震動。

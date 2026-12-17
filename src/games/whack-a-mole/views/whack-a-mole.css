@@ -1,0 +1,144 @@
+/* 搬移自 garden-whack-a-mole index.html L11–L152。全部限定在 .wam-root 內；
+   原碼 body 的草地背景與 html/body 滿高改套在根元素，高度扣掉 hub 返回列。不載入外部字型（見 MIGRATION_STATUS）。
+   keyframes 改名 wam-pop，避免與其他遊戲撞名。 */
+.wam-root {
+  --grass: #4f8a3c;
+  --grass-dark: #3c6d2d;
+  --soil: #5a3a22;
+  --soil-deep: #2e1d10;
+  --plank: #c98a4b;
+  --plank-edge: #8a5a2b;
+  --ink: #2a1a0d;
+  --paper: #fff6e3;
+  --gold: #f2c230;
+  --danger: #d9483b;
+  --display: "Lilita One", "Noto Sans TC", system-ui, sans-serif;
+  --body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  color-scheme: light;
+  flex: 1;
+  min-height: calc(100vh - var(--game-bar-h, 62px));
+  min-height: calc(100dvh - var(--game-bar-h, 62px));
+  background:
+    radial-gradient(circle at 20% 15%, rgba(255,255,255,.08) 0 2px, transparent 3px) 0 0/38px 38px,
+    radial-gradient(circle at 70% 60%, rgba(0,0,0,.08) 0 2px, transparent 3px) 0 0/46px 46px,
+    linear-gradient(var(--grass), var(--grass-dark));
+  color: var(--paper);
+  font-family: var(--body);
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+.wam-root [hidden] { display: none !important; }
+.wam-root .wrap {
+  min-height: 100%;
+  box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center; gap: 18px;
+  padding-block: 20px 28px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wam-root h1 {
+  margin: 0; font-family: var(--display); font-weight: 400;
+  font-size: clamp(28px, 7vw, 44px); letter-spacing: .04em;
+  color: var(--paper); text-shadow: 0 3px 0 var(--soil-deep);
+  text-wrap: balance; text-align: center;
+}
+.wam-root .board {
+  width: min(520px, 100%);
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+  background: linear-gradient(var(--plank), #b87a3f);
+  border: 3px solid var(--plank-edge); border-radius: 10px;
+  padding: 10px 12px; box-sizing: border-box; color: var(--ink);
+  box-shadow: 0 4px 0 var(--soil-deep);
+}
+.wam-root .stat { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+.wam-root .stat span { font-size: 12px; font-weight: 700; letter-spacing: .12em; opacity: .75; }
+.wam-root .stat b {
+  font-family: var(--display); font-weight: 400; font-size: clamp(24px, 6vw, 32px);
+  font-variant-numeric: tabular-nums; line-height: 1;
+}
+.wam-root .stat b.low { color: var(--danger); }
+.wam-root .field {
+  width: min(520px, 100%);
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(10px, 3vw, 20px);
+  touch-action: manipulation;
+}
+.wam-root .hole {
+  position: relative; aspect-ratio: 1 / 1; max-width: 100%;
+  border: 0; padding: 0; background: none; cursor: pointer;
+  overflow: hidden; border-radius: 0 0 50% 50% / 0 0 30% 30%;
+}
+.wam-root .hole:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.wam-root .hole::before { /* the dark opening */
+  content: ""; position: absolute; left: 6%; right: 6%; bottom: 8%; height: 30%;
+  background: radial-gradient(ellipse at 50% 40%, var(--soil-deep) 55%, var(--soil) 72%);
+  border-radius: 50%; z-index: 1;
+}
+.wam-root .hole::after { /* front lip of dirt, covers the mole's lower body */
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 22%;
+  background: linear-gradient(#6d4729, var(--soil));
+  border-radius: 50% 50% 46% 46% / 70% 70% 30% 30%; z-index: 3;
+  box-shadow: inset 0 4px 0 rgba(255,255,255,.12);
+}
+.wam-root .critter {
+  position: absolute; left: 18%; width: 64%; bottom: 10%; z-index: 2;
+  transform: translateY(105%); transition: transform .14s ease-out;
+  pointer-events: none;
+}
+.wam-root .critter svg { display: block; width: 100%; height: auto; }
+.wam-root .hole.up .critter { transform: translateY(0); }
+.wam-root .hole.hit .critter { transform: translateY(18%) scale(.92, .8); transition-duration: .06s; }
+.wam-root .critter .gold-only, .wam-root .critter .bomb-only, .wam-root .critter .helmet-only, .wam-root .critter .ninja-only,
+.wam-root .critter .clock-only, .wam-root .critter .crack { display: none; }
+.wam-root .hole.gold .gold-only, .wam-root .hole.bomb .bomb-only, .wam-root .hole.helmet .helmet-only,
+.wam-root .hole.ninja .ninja-only, .wam-root .hole.clock .clock-only, .wam-root .hole.cracked .crack { display: inline; }
+.wam-root .hole.gold .fur { fill: var(--gold); }
+.wam-root .hole.ninja .fur { fill: #4a4f5c; }
+.wam-root .hole.cracked .helmet-shell { fill: #9aa3ad; }
+.wam-root .hole.bomb .mole-only, .wam-root .hole.clock .mole-only { display: none; }
+.wam-root .pop {
+  position: absolute; left: 50%; top: 18%; z-index: 4; pointer-events: none;
+  font-family: var(--display); font-size: clamp(20px, 6vw, 30px);
+  color: var(--paper); text-shadow: 0 2px 0 var(--soil-deep);
+  animation: wam-pop .6s ease-out forwards;
+}
+.wam-root .pop.neg { color: #ffd2cc; }
+@keyframes wam-pop { from { transform: translate(-50%, 0); opacity: 1 } to { transform: translate(-50%, -60%); opacity: 0 } }
+
+.wam-root .legend {
+  width: min(520px, 100%); display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px;
+  font-size: 14px; font-weight: 500;
+}
+.wam-root .legend i { font-style: normal; font-family: var(--display); color: var(--gold); }
+.wam-root .legend i.neg { color: #ffd2cc; }
+
+.wam-root .overlay {
+  position: fixed; inset: 0; z-index: 10; display: grid; place-items: center;
+  background: rgba(30, 20, 10, .55);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wam-root .card {
+  width: min(360px, 100%); box-sizing: border-box;
+  background: var(--paper); color: var(--ink); border-radius: 14px;
+  border: 3px solid var(--plank-edge); box-shadow: 0 6px 0 var(--soil-deep);
+  padding: 22px 20px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;
+}
+.wam-root .card h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 30px; }
+.wam-root .card p { margin: 0; line-height: 1.6; font-size: 15px; }
+.wam-root .card .big { font-family: var(--display); font-size: 56px; line-height: 1; font-variant-numeric: tabular-nums; }
+.wam-root .btn {
+  font: 700 18px var(--body); letter-spacing: .08em;
+  background: var(--danger); color: #fff; border: 0; border-radius: 999px;
+  padding: 12px 32px; cursor: pointer; box-shadow: 0 4px 0 #8f2a21;
+}
+.wam-root .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #8f2a21; }
+.wam-root .btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.wam-root .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; align-items: center; }
+.wam-root .mute {
+  font: 500 14px var(--body); background: none; border: 2px solid var(--plank-edge);
+  color: var(--ink); border-radius: 999px; padding: 6px 14px; cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wam-root .critter { transition-duration: .01s; }
+  .wam-root .pop { animation-duration: .01s; }
+}
