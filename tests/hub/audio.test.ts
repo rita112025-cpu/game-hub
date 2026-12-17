@@ -62,6 +62,23 @@ describe('音色參數照遊戲傳入', () => {
     const ctx = contexts[0];
     expect(ctx.oscillators[0].type).toBe('sine');
     expect(ctx.gains[ctx.gains.length - 1].gain.setValueAtTime).toHaveBeenCalledWith(0.15, 0);
+    expect(ctx.oscillators[0].frequency.exponentialRampToValueAtTime).not.toHaveBeenCalled();
+  });
+
+  it('slide：播放期間頻率指數滑到 freq + slide', () => {
+    const { factory, contexts } = fakeFactory();
+    createAudioEngine(factory).channel('x').playTone({ freq: 520, duration: 0.09, slide: -200, when: 0.25 });
+    const osc = contexts[0].oscillators[0];
+    expect(osc.frequency.setValueAtTime).toHaveBeenCalledWith(520, 0.25);
+    const [target, at] = osc.frequency.exponentialRampToValueAtTime.mock.calls[0];
+    expect(target).toBe(320);
+    expect(at).toBeCloseTo(0.34, 10);
+  });
+
+  it('slide 的目標頻率最低 40 Hz', () => {
+    const { factory, contexts } = fakeFactory();
+    createAudioEngine(factory).channel('x').playTone({ freq: 120, duration: 0.35, slide: -80 });
+    expect(contexts[0].oscillators[0].frequency.exponentialRampToValueAtTime).toHaveBeenCalledWith(40, 0.35);
   });
 });
 

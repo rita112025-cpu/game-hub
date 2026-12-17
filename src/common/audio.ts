@@ -13,6 +13,8 @@ export interface ToneOptions {
   volume?: number;
   /** 相對現在延遲幾秒開始。 */
   when?: number;
+  /** 頻率滑動量（Hz）：播放期間指數滑到 max(40, freq + slide)；0 或省略不滑動。 */
+  slide?: number;
 }
 
 /** 遊戲拿到的音效介面（GameContext.audio）。 */
@@ -121,7 +123,7 @@ export function createAudioEngine(factory: AudioContextFactory = defaultFactory)
         on = value;
         if (out) out.gain.value = value ? 1 : 0;
       },
-      playTone({ freq, duration, type = 'sine', volume: level = 0.15, when = 0 }) {
+      playTone({ freq, duration, type = 'sine', volume: level = 0.15, when = 0, slide = 0 }) {
         if (!enabled || !on) return;
         const c = ensureCore();
         if (!c) return;
@@ -132,6 +134,7 @@ export function createAudioEngine(factory: AudioContextFactory = defaultFactory)
           const gain = c.ctx.createGain();
           osc.type = type;
           osc.frequency.setValueAtTime(freq, t);
+          if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), t + duration);
           gain.gain.setValueAtTime(level, t);
           gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
           osc.connect(gain);
