@@ -1,6 +1,7 @@
 // 遊戲註冊表：選單卡片與路由都由這裡驅動。新增遊戲只要在 GAME_ENTRIES 加一筆。
 import { createBingoAdapter } from '../games/bingo/adapter';
 import { createEchoAdapter } from '../games/echo/adapter';
+import { createJigsawAdapter } from '../games/jigsaw/adapter';
 import type { AdapterFactory, GameAdapter, GameStorage } from './types';
 
 export interface GameEntry {
@@ -16,6 +17,7 @@ export interface Registry {
 export const GAME_ENTRIES: readonly GameEntry[] = [
   { id: 'bingo', create: (deps) => createBingoAdapter(deps) },
   { id: 'echo', create: (deps) => createEchoAdapter(deps) },
+  { id: 'jigsaw', create: (deps) => createJigsawAdapter(deps) },
 ];
 
 export function createRegistry(entries: readonly GameEntry[], storageFor: (id: string) => GameStorage): Registry {

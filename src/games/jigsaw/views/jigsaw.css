@@ -1,0 +1,64 @@
+/* 搬移自 jigsaw-puzzle index.html L13–L73。全部限定在 .jigsaw-root 內；
+   主題變數掛在根元素（原碼掛在 :root），淺色為預設、跟隨系統切換深色；
+   原碼 html/body 的滿高改為根元素至少佔滿返回列以下的高度。不載入外部字型（見 MIGRATION_STATUS）。 */
+.jigsaw-root {
+  --page: #e8ece6; --ink: #1d2925; --muted: #5a6a62; --line: #c6d0c6; --chip: #f6f8f3;
+  --mat: #2e5a4b; --board: #21443a; --board-line: rgba(255,255,255,.14);
+  --accent: #df9f2b; --accent-ink: #2a1c04;
+  --font-display: "Bricolage Grotesque", "Noto Sans TC", system-ui, sans-serif;
+  --font-body: "Noto Sans TC", system-ui, -apple-system, "Microsoft JhengHei", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  .jigsaw-root {
+    --page: #101513; --ink: #e4ebe6; --muted: #90a198; --line: #29352f; --chip: #18201c;
+    --mat: #1e3d33; --board: #152d25; --board-line: rgba(255,255,255,.10);
+    --accent: #e8ad3f; --accent-ink: #2a1c04; color-scheme: dark;
+  }
+}
+:where(.jigsaw-root, .jigsaw-root *, .jigsaw-root *::before, .jigsaw-root *::after) { box-sizing: border-box; }
+.jigsaw-root [hidden] { display: none !important; }
+.jigsaw-root.app {
+  flex: 1;
+  min-height: calc(100vh - var(--game-bar-h, 62px));
+  min-height: calc(100dvh - var(--game-bar-h, 62px));
+  display: flex; flex-direction: column; gap: 12px;
+  padding-block: 14px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background: var(--page); color: var(--ink); font-family: var(--font-body); font-size: 14px;
+}
+.jigsaw-root .bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 28px; }
+.jigsaw-root .brand { display: flex; flex-direction: column; gap: 2px; min-width: 0; margin-right: auto; }
+.jigsaw-root .brand h1 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 28px; letter-spacing: -.01em; line-height: 1; }
+.jigsaw-root .hint { margin: 0; color: var(--muted); font-size: 13px; }
+.jigsaw-root .hint.err { color: #c2412d; }
+.jigsaw-root .ctrl { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: flex-end; }
+.jigsaw-root .group { display: flex; flex-direction: column; gap: 6px; }
+.jigsaw-root .lbl { font-size: 11px; letter-spacing: .08em; color: var(--muted); font-weight: 500; }
+.jigsaw-root .thumbs, .jigsaw-root .seg, .jigsaw-root .tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.jigsaw-root button { font: 500 13px/1 var(--font-body); color: var(--ink); background: var(--chip); border: 1px solid var(--line);
+  border-radius: 8px; padding: 9px 12px; cursor: pointer; transition: background .15s, border-color .15s; }
+.jigsaw-root button:hover { border-color: var(--muted); }
+.jigsaw-root button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.jigsaw-root button[aria-pressed="true"] { background: var(--ink); color: var(--page); border-color: var(--ink); }
+.jigsaw-root button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
+.jigsaw-root .seg button { font-family: var(--font-display); font-weight: 600; min-width: 42px; font-variant-numeric: tabular-nums; }
+.jigsaw-root .thumb { width: 58px; height: 40px; padding: 0; overflow: hidden; display: grid; place-items: center; }
+.jigsaw-root .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.jigsaw-root .thumb[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 2px; background: var(--chip); }
+.jigsaw-root .thumb.add { font-size: 12px; color: var(--muted); border-style: dashed; }
+.jigsaw-root .stats { display: flex; gap: 18px; align-items: flex-end; flex-wrap: wrap; }
+.jigsaw-root .stat { display: flex; flex-direction: column; gap: 4px; }
+.jigsaw-root .stat b { font-family: var(--font-display); font-weight: 600; font-size: 22px; line-height: 1; font-variant-numeric: tabular-nums; }
+.jigsaw-root .meter { width: 90px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; align-self: center; margin-top: 14px; }
+.jigsaw-root .meter i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+.jigsaw-root .table { position: relative; flex: 1 1 auto; min-height: 420px; border-radius: 14px; overflow: hidden; background: var(--mat); }
+.jigsaw-root .table canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: default; }
+.jigsaw-root .done { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(10,20,16,.35); padding: 16px; }
+.jigsaw-root .card { background: var(--page); color: var(--ink); border-radius: 14px; padding: 26px 28px; max-width: 340px; width: 100%;
+  box-shadow: 0 20px 50px rgba(0,0,0,.35); display: flex; flex-direction: column; gap: 14px; text-align: center; }
+.jigsaw-root .card h2 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 34px; }
+.jigsaw-root .card p { margin: 0; color: var(--muted); }
+.jigsaw-root .card .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.jigsaw-root .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+@media (max-width: 520px) { .jigsaw-root .brand h1 { font-size: 24px; } .jigsaw-root .stat b { font-size: 18px; } .jigsaw-root .table { min-height: 62vh; } }
+@media (prefers-reduced-motion: reduce) { .jigsaw-root * { transition: none !important; } }

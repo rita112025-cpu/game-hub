@@ -4,7 +4,7 @@
 | --- | --- | --- | --- |
 | B1 | bingo | ✅ 已接入（2026-12-11） | `bf4ebd9` |
 | B1 | echo | ✅ 已接入（2026-12-17） | `faf7a7e` |
-| B1 | jigsaw | 未開始 | `29e9d0e` |
+| B1 | jigsaw | ✅ 已接入（2026-12-17） | `29e9d0e` |
 | B2 | whack-a-mole | 未開始 | `0cb5e68` |
 | B2 | marbles | 未開始 | `9beb2b2` |
 | B3 | neon-serpent | 未開始 | `04d1acf` |
@@ -115,6 +115,10 @@
 5. 開局從已解鎖的最高關開始。
 6. 結算視窗開著時 Enter 會按「下一關」（過關）或「重試」（失敗）；方向鍵與空白鍵在非遊戲狀態下無作用但仍 `preventDefault`。
 
+### 修正原碼的問題（待確認）
+
+- **脈衝半徑為負時拋錯**（2026-12-17，jigsaw 批次的 Playwright 偶發失敗時發現）：畫面更新的時間戳可能早於發出脈衝時記下的 `performance.now()`，算出的半徑為負，`arc` 拋 `IndexSizeError`。原碼每幀先排下一幀再畫，所以只是那一幀沒畫完；hub 的 `createLoop` 畫完才排下一幀，拋錯會讓整個畫面停住。修正：半徑為負的那一幀不畫這一圈波紋（`views/render.ts`），脈衝照牆的判定不變。測試：`state.test.ts`、`adapter.test.ts`「繪圖迴圈的時間戳」（假 canvas 的 `arc` 與瀏覽器一樣遇負半徑拋錯，未修正時此測試會失敗）。
+
 ### 未整併功能
 
 - **網址參數 `?level=N&seed=M`**（L328–L335）：hub 用 hash 路由，無法帶入。HUD 仍顯示種子。原碼中只為此保留的 `seedOverride` 變數也一併拿掉。
@@ -125,9 +129,9 @@
 | --- | --- | --- |
 | 單元 | `tests/games/echo/maze.test.ts`（固定種子迷宮與原版逐格相同、完美迷宮、邊界） | 10 |
 | 單元 | `tests/games/echo/rules.test.ts`（常數、關卡公式、11 關路徑長與脈衝預算對照原版、星星門檻） | 38 |
-| 單元 | `tests/games/echo/state.test.ts`（開局、最短路徑過關、撞牆、脈衝、ending、照牆） | 12 |
+| 單元 | `tests/games/echo/state.test.ts`（開局、最短路徑過關、撞牆、脈衝、ending、照牆、時間戳早於脈衝） | 13 |
 | 單元 | `tests/games/echo/save.test.ts`（讀檔檢查、過關紀錄） | 10 |
-| adapter | `tests/games/echo/adapter.test.ts`（HUD、繪圖迴圈、鍵盤／按鈕／滑動、過關與 Enter、900 ms 失敗、殘留歸零、ResizeObserver、遷移） | 16 |
+| adapter | `tests/games/echo/adapter.test.ts`（HUD、繪圖迴圈、鍵盤／按鈕／滑動、過關與 Enter、900 ms 失敗、殘留歸零、ResizeObserver、遷移、負半徑不中斷迴圈） | 17 |
 | Playwright | `tests/games/echo/echo.spec.ts`（開局→脈衝→返回、按鈕與滑動、遷移與重載、滿版版面）× 3 viewport | 4 × 3 |
 
 快照值（第 1 關與 8×8 種子 12345 的迷宮、11 關的路徑長）是直接執行原 repo `<CORE>` 區段算出的。
@@ -136,4 +140,75 @@
 
 - 實際用手機滑動走完一關（自動測試以滑鼠事件模擬滑動）。
 - 失敗後的整張迷宮揭露、出口方塊與出口方向微光的外觀。
+
+---
+
+## jigsaw
+
+### 搬移對照（原 `index.html` → 新位置）
+
+| 原碼 | 新位置 |
+| --- | --- |
+| `LEVELS`（L122）、`rng`（L128）、`fmt`（L130）、歸位容差與各時序常數 | `src/games/jigsaw/engine/rules.ts` |
+| `newGame` 的裁切、凹凸邊與洗牌（L288–L300）、`drop` 的歸位判定（L381–L382） | `src/games/jigsaw/engine/pieces.ts`（`cropFor`、`createPieces`、`trySnap`） |
+| `layout`、`scatter`、`arrange`、`clampAll`、拖曳範圍限制（L245–L279、L374） | `src/games/jigsaw/engine/layout.ts`（純函式，另拆出 `arrangeOrder`、`arrangeSlots`） |
+| `bestKey`、`finish`／`updateStats` 的紀錄比較（L311–L317） | `src/games/jigsaw/engine/save.ts` |
+| `genSunset`、`genMosaic`、`balloon`、`genBalloons`、`IMAGES`（L134–L204） | `src/games/jigsaw/data/images.ts`（逐字搬移、補型別） |
+| HTML 結構（L77–L115） | `src/games/jigsaw/views/dom.ts`（id 改 `data-ref`） |
+| CSS（L13–L73） | `src/games/jigsaw/views/jigsaw.css`（加 `.jigsaw-root` 範圍） |
+| `makeFelt`、`TAB`／`piecePath`、`renderPieces`、`draw`（L209–L242、L325–L355） | `src/games/jigsaw/views/render.ts` |
+| `readColors`、`newGame` 流程、計時、指標操作、控制項、上傳、主題與縮放監聽 | `src/games/jigsaw/views/controller.ts` |
+| 啟動（L428–L435） | `src/games/jigsaw/adapter.ts` |
+
+### 決策
+
+- **外部字型**：不載入 Google Fonts（Bricolage Grotesque、Noto Sans TC），字型清單照原碼保留，改由系統字型顯示（Windows 為微軟正黑體）。標題與數字字形和原版略有不同。
+- **淺色／深色**：色彩變數改掛在 `.jigsaw-root`，仍跟隨系統 `prefers-color-scheme`；系統主題切換的監聽離開時解除。
+- **選單進度**：顯示已完成的最難難度，例如「最佳 95 秒（48 片）」（秒數無條件捨去，同 `fmt`）；沒有紀錄顯示「尚未遊玩」。不需要改 hub。
+- **上傳**：選檔與拖檔到桌面都保留；圖片暫存網址在換圖或離開遊戲時釋放（原碼成功載入後從不釋放）。上傳的圖片同原版不存檔。
+- **計時與排程**：統計更新 500 ms（setInterval）、完成畫面延遲 450 ms、縮放防抖 60 ms 改走 TimerScope；單次 RAF 在離開時取消；`ResizeObserver` 離開時解除；畫布、按鈕、上傳的監聽以 `AbortController` 一次解除。
+- **亂數**：凹凸邊、洗牌、散放改為注入（預設 `Math.random`）；內建圖片與絨布紋理照原碼用固定種子。
+- **canvas 無法使用**時掛載失敗，由 hub 顯示錯誤訊息。
+- 原碼掛在碎片物件上的 `pad`／`path`／`canvas` 改存在 `Map<Piece, Sprite>`，引擎資料保持純資料。
+
+### 存檔遷移
+
+- 舊鍵 `jigsaw-best-<cols>x<rows>`（4 個）→ `game-hub:jigsaw:best-<cols>x<rows>`：hub 首次讀取時各自原樣搬一次，舊鍵保留。
+
+### 與 CLAUDE.md 紅線表不符（以原碼為準，待確認）
+
+- 紅線表寫最佳紀錄「以秒數少者為佳」；原碼實際存的是**毫秒**（`String(Math.round(elapsed))`，例如 `"95234"`）。比較規則同為「少者為佳」。照原碼存毫秒，CLAUDE.md 與 GAME_INVENTORY 都未修改。
+
+### 原碼行為紀錄（照舊保留，未修改）
+
+1. 計時從第一次抓起碎片開始，不是開局。
+2. 碎片只吸附到自己的正確位置（x、y 各自差 < 0.3 格），沒有片與片拼合；已歸位的碎片不能再拖。
+3. 拼完後 450 ms 才顯示完成畫面；「欣賞成品」只關閉畫面，碎片仍不能拖，要按「重新打散」或換難度、換圖。
+4. 桌面縮放時：橫直方向改變則未歸位碎片重新散放，否則只把超出畫面的碎片拉回。
+5. 整理碎片：邊框片優先，再依列、欄，排在最前面的放最上層；全部歸位時按了沒反應。
+6. 最佳紀錄只在「沒有舊紀錄或更快」時寫入；紀錄值壞掉時「本難度最佳」原碼會顯示 `NaN:NaN`，照舊。
+
+### 未整併功能
+
+- **`<html data-theme>` 手動主題**（L27–L31、L432）：原碼用 MutationObserver 監看這個屬性，可強制淺色或深色。hub 沒有這個開關，拿掉監看，只跟隨系統主題。
+- **Google Fonts**（L8–L10）：見決策。
+
+### 測試
+
+| 層 | 檔案 | 數量 |
+| --- | --- | --- |
+| 單元 | `tests/games/jigsaw/rules.test.ts`（4 難度、3 張內建圖、容差與時序常數、`fmt`） | 11 |
+| 單元 | `tests/games/jigsaw/pieces.test.ts`（凹凸邊與洗牌對照原版、相鄰互補、外框平邊、裁切、歸位容差邊界） | 20 |
+| 單元 | `tests/games/jigsaw/layout.test.ts`（6 組排版、散放、整理位置與堆疊順序對照原版；托盤範圍、整理順序、邊界限制） | 17 |
+| 單元 | `tests/games/jigsaw/save.test.ts`（鍵名、毫秒比較、顯示、選單用最難紀錄） | 9 |
+| adapter | `tests/games/jigsaw/adapter.test.ts`（開局畫面、切換難度與圖片、拼完 12 片、完成畫面延遲、新舊紀錄文案、欣賞成品、上傳錯誤、殘留歸零、ResizeObserver 與主題監聽解除、遷移） | 13 |
+| Playwright | `tests/games/jigsaw/jigsaw.spec.ts`（實際拖完 12 片→完成→選單紀錄、遷移與重載、版面）× 3 viewport | 3 × 3 |
+
+對照值（4×3 切片、6 組排版、散放與整理位置）是直接執行原 repo 對應函式算出的。
+
+### 手動驗證項
+
+- 上傳自己的圖片（選檔與拖檔）實際拼一局。
+- 深色系統主題下的外觀。
+- 手機觸控拖曳的手感（自動測試以滑鼠事件模擬）。
 
