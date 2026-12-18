@@ -1,0 +1,213 @@
+/*
+ * Tailwind CSS v4.3.5 preflight（MIT License, Copyright (c) Tailwind Labs, Inc.），
+ * 選擇器全部改成只作用在 .neon-root 內，避免重設 hub 殼層與其他遊戲的元素樣式。
+ * 由 node_modules/tailwindcss/preflight.css 機械轉換：html/:host → .neon-root，其餘加 :where(.neon-root) 前綴，
+ * 用 :where 讓特異度與原本相同。內容沒有其他修改。
+ */
+:where(.neon-root, .neon-root *),
+:where(.neon-root, .neon-root *)::after,
+:where(.neon-root, .neon-root *)::before,
+:where(.neon-root, .neon-root *)::backdrop,
+:where(.neon-root, .neon-root *)::file-selector-button {
+  box-sizing: border-box; 
+  margin: 0; 
+  padding: 0; 
+  border: 0 solid; 
+}
+.neon-root {
+  line-height: 1.5; 
+  -webkit-text-size-adjust: 100%; 
+  tab-size: 4; 
+  font-family: --theme(
+    --default-font-family,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    'Helvetica Neue',
+    'Noto Sans',
+    Arial,
+    sans-serif,
+    'Apple Color Emoji',
+    'Segoe UI Emoji',
+    'Segoe UI Symbol',
+    'Noto Color Emoji'
+  ); 
+  font-feature-settings: --theme(--default-font-feature-settings, normal); 
+  font-variation-settings: --theme(--default-font-variation-settings, normal); 
+  -webkit-tap-highlight-color: transparent; 
+}
+:where(.neon-root) hr {
+  height: 0; 
+  color: inherit; 
+  border-top-width: 1px; 
+}
+:where(.neon-root) abbr:where([title]) {
+  -webkit-text-decoration: underline dotted;
+  text-decoration: underline dotted;
+}
+:where(.neon-root) h1,
+:where(.neon-root) h2,
+:where(.neon-root) h3,
+:where(.neon-root) h4,
+:where(.neon-root) h5,
+:where(.neon-root) h6 {
+  font-size: inherit;
+  font-weight: inherit;
+}
+:where(.neon-root) a {
+  color: inherit;
+  -webkit-text-decoration: inherit;
+  text-decoration: inherit;
+}
+:where(.neon-root) b,
+:where(.neon-root) strong {
+  font-weight: bolder;
+}
+:where(.neon-root) code,
+:where(.neon-root) kbd,
+:where(.neon-root) samp,
+:where(.neon-root) pre {
+  font-family: --theme(
+    --default-mono-font-family,
+    ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Monaco,
+    Consolas,
+    'Liberation Mono',
+    'Courier New',
+    monospace
+  ); 
+  font-feature-settings: --theme(--default-mono-font-feature-settings, normal); 
+  font-variation-settings: --theme(--default-mono-font-variation-settings, normal); 
+  font-size: 1em; 
+}
+:where(.neon-root) small {
+  font-size: 80%;
+}
+:where(.neon-root) sub,
+:where(.neon-root) sup {
+  font-size: 75%;
+  line-height: 0;
+  position: relative;
+  vertical-align: baseline;
+}
+:where(.neon-root) sub {
+  bottom: -0.25em;
+}
+:where(.neon-root) sup {
+  top: -0.5em;
+}
+:where(.neon-root) table {
+  text-indent: 0; 
+  border-color: inherit; 
+  border-collapse: collapse; 
+}
+:where(.neon-root) :-moz-focusring:where(:not(iframe)) {
+  outline: auto;
+}
+:where(.neon-root) progress {
+  vertical-align: baseline;
+}
+:where(.neon-root) summary {
+  display: list-item;
+}
+:where(.neon-root) ol,
+:where(.neon-root) ul,
+:where(.neon-root) menu {
+  list-style: none;
+}
+:where(.neon-root) img,
+:where(.neon-root) svg,
+:where(.neon-root) video,
+:where(.neon-root) canvas,
+:where(.neon-root) audio,
+:where(.neon-root) iframe,
+:where(.neon-root) embed,
+:where(.neon-root) object {
+  display: block; 
+  vertical-align: middle; 
+}
+:where(.neon-root) img,
+:where(.neon-root) video {
+  max-width: 100%;
+  height: auto;
+}
+:where(.neon-root) button,
+:where(.neon-root) input,
+:where(.neon-root) select,
+:where(.neon-root) optgroup,
+:where(.neon-root) textarea,
+:where(.neon-root, .neon-root *)::file-selector-button {
+  font: inherit; 
+  font-feature-settings: inherit; 
+  font-variation-settings: inherit; 
+  letter-spacing: inherit; 
+  color: inherit; 
+  border-radius: 0; 
+  background-color: transparent; 
+  opacity: 1; 
+}
+:where(.neon-root) :where(select:is([multiple], [size])) optgroup {
+  font-weight: bolder;
+}
+:where(.neon-root) :where(select:is([multiple], [size])) optgroup option {
+  padding-inline-start: 20px;
+}
+:where(.neon-root, .neon-root *)::file-selector-button {
+  margin-inline-end: 4px;
+}
+:where(.neon-root, .neon-root *)::placeholder {
+  opacity: 1;
+}
+@supports (not (-webkit-appearance: -apple-pay-button))  or
+  (contain-intrinsic-size: 1px) {:where(.neon-root, .neon-root *)::placeholder {
+    color: color-mix(in oklab, currentcolor 50%, transparent);
+  }
+}
+:where(.neon-root) textarea {
+  resize: vertical;
+}
+:where(.neon-root, .neon-root *)::-webkit-search-decoration {
+  -webkit-appearance: none;
+}
+:where(.neon-root, .neon-root *)::-webkit-date-and-time-value {
+  min-height: 1lh; 
+  text-align: inherit; 
+}
+:where(.neon-root, .neon-root *)::-webkit-datetime-edit {
+  display: inline-flex;
+}
+:where(.neon-root, .neon-root *)::-webkit-datetime-edit-fields-wrapper {
+  padding: 0;
+}
+:where(.neon-root, .neon-root *)::-webkit-datetime-edit,
+:where(.neon-root, .neon-root *)::-webkit-datetime-edit-year-field,
+:where(.neon-root, .neon-root *)::-webkit-datetime-edit-month-field,
+:where(.neon-root, .neon-root *)::-webkit-datetime-edit-day-field,
+:where(.neon-root, .neon-root *)::-webkit-datetime-edit-hour-field,
+:where(.neon-root, .neon-root *)::-webkit-datetime-edit-minute-field,
+:where(.neon-root, .neon-root *)::-webkit-datetime-edit-second-field,
+:where(.neon-root, .neon-root *)::-webkit-datetime-edit-millisecond-field,
+:where(.neon-root, .neon-root *)::-webkit-datetime-edit-meridiem-field {
+  padding-block: 0;
+}
+:where(.neon-root, .neon-root *)::-webkit-calendar-picker-indicator {
+  line-height: 1;
+}
+:where(.neon-root) :-moz-ui-invalid {
+  box-shadow: none;
+}
+:where(.neon-root) button,
+:where(.neon-root) input:where([type='button'], [type='reset'], [type='submit']),
+:where(.neon-root, .neon-root *)::file-selector-button {
+  appearance: button;
+}
+:where(.neon-root, .neon-root *)::-webkit-inner-spin-button,
+:where(.neon-root, .neon-root *)::-webkit-outer-spin-button {
+  height: auto;
+}
+:where(.neon-root) [hidden]:where(:not([hidden='until-found'])) {
+  display: none !important;
+}
