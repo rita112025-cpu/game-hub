@@ -18,6 +18,7 @@
 - **建議掛載點**：實際只用 `react`、`react-dom`、Tailwind；`src/game/` 純邏輯已分離且亂數可注入，測試容易。React 只在此遊戲的動態 chunk 載入，選單首頁不載。
 - **需處理**：Tailwind v4 的 CSS 要限制在遊戲容器內，不能污染 hub 殼層；`package.json` 中未使用的套件（supabase、recharts、framer-motion、dnd-kit、react-router-dom 等）**不帶入**。
 - **iframe 降級條件**：如果 Tailwind 樣式隔離做不乾淨，或 `unmount` 後音訊／計時無法歸零，改走 iframe，並在本檔新增一條決策。
+- **結果（2026-12-18 接入）**：掛載點方案成立，不需降級。Tailwind 改為只掃描本遊戲檔案、preflight 範圍化，卸載後計時器、監聽與配樂都歸零；做法與測試見 `MIGRATION_STATUS.md` 的 neon-serpent 節。
 
 ## D-03 BeatCraft 限動圖：隱藏、不整併（已定）
 

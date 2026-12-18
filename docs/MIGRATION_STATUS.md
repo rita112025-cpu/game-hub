@@ -7,7 +7,7 @@
 | B1 | jigsaw | ✅ 已接入（2026-12-17） | `29e9d0e` |
 | B2 | whack-a-mole | ✅ 已接入（2026-12-17） | `0cb5e68` |
 | B2 | marbles | ✅ 已接入（2026-12-17） | `9beb2b2` |
-| B3 | neon-serpent | 未開始 | `04d1acf` |
+| B3 | neon-serpent | ✅ 已接入（2026-12-18） | `04d1acf` |
 | B3 | beatcraft | 未開始 | `3f7c956` |
 | B4 | xiangqi | 未開始 | `e0028f6` |
 | B4 | chess | 未開始 | `c34ca1f` |
@@ -334,3 +334,96 @@
 
 - 實際玩一局的手感、音效與聲光（自動測試以假時鐘、假音訊、假畫布驗證）。
 - 手機觸控按住拉桿或畫面蓄力。
+
+---
+
+## neon-serpent
+
+原 repo 是 React 18 + Vite + Tailwind v4（約 3000 行，沒有測試）。依 DECISIONS D-02 保留 React、掛載點隔離；Tailwind 隔離與卸載歸零都做到了，不需要改走 iframe。
+
+### 新增依賴（2026-12-18 使用者同意）
+
+| 套件 | 版本 | 位置 |
+| --- | --- | --- |
+| `react`、`react-dom` | ^18.3.1 | dependencies（與原版同一大版本） |
+| `@types/react`、`@types/react-dom` | ^18.3.33、^18.3.7 | devDependencies |
+| `tailwindcss`、`@tailwindcss/vite` | ^4.3.5 | devDependencies |
+
+沒有加 `@vitejs/plugin-react`：Vite 本身就能編譯 TSX（`tsconfig` 加 `jsx: react-jsx`），只少了開發時的 React 熱更新。原版 `package.json` 其餘未使用的套件都不帶入。
+
+### 搬移對照（原 `src/` → 新位置）
+
+| 原檔案 | 新位置 |
+| --- | --- |
+| `game/engine.ts`、`compileLevel.ts`、`config.ts`、`grid.ts` | `src/games/neon-serpent/engine/`（逐字相同，只改 import 路徑） |
+| `game/levels.ts` | `src/games/neon-serpent/data/levels.ts`（只改 import 路徑；`LEVEL_DEFINITIONS` 加上 `export` 給測試讀） |
+| `types.ts` | `src/games/neon-serpent/types.ts`（逐字相同） |
+| `App.tsx`、`components/*`、`hooks/*` | `src/games/neon-serpent/views/`（只改 import 路徑；`useSnakeGame` 的存檔鍵名改用命名空間內的鍵） |
+| `audio/notes.ts`、`tracks.ts`、`sfx.ts` | `src/games/neon-serpent/views/audio/`（只改 import 路徑） |
+| `audio/core.ts` | `views/audio/core.ts`（改接 hub audio channel，見決策） |
+| `audio/music.ts` | `views/audio/music.ts`（加 `Music.dispose()`，見決策） |
+| `utils/storage.ts` | `views/storage.ts`（函式簽名不變，改讀寫 hub 的 GameStorage） |
+| `index.css` | `views/neon-serpent.css`（範圍化，見決策）＋ `views/preflight.scoped.css` |
+| `main.tsx` | `views/mount.tsx`（`createRoot` 掛到 `.neon-root`，卸載時清理） |
+| — | `src/games/neon-serpent/adapter.ts`（新寫：遷移、動態載入、卸載、選單進度） |
+
+### 決策
+
+- **動態載入**：React、畫面與 Tailwind 樣式都在 `views/mount.tsx` 的 chunk（JS 183 KB／gzip 60 KB、CSS 33 KB）；adapter 不 import 關卡資料（關卡數用 `LEVEL_COUNT = 8`，測試釘住等於 `LEVELS.length`），選單首頁的 JS 只多 3.6 KB。動態載入尚未完成就離開時，載入完成後不掛上。
+- **Tailwind 隔離**：
+  - 不用 `@import "tailwindcss"`，改成分別載入 theme、範圍化 preflight、utilities；utilities 加 `source(none)` 並以 `@source "../"` 只掃描 neon-serpent 自己的檔案。
+  - `preflight.scoped.css` 由 Tailwind 4.3.5 的 `preflight.css` 機械轉換：`html`／`:host` → `.neon-root`，其餘選擇器加 `:where(.neon-root)` 前綴（特異度不變），內容沒有其他修改。
+  - 原碼自訂的 class（`.glass`、`.neon-text`、`.neon-floor`、動畫 class 等）與捲軸樣式加 `.neon-root` 前綴；原碼對 `html`、`body`（禁止下拉重新整理、撐滿）與 `#root` 的設定改套在 `.neon-root`，高度扣掉返回列。
+  - Tailwind 工具類本身沒有前綴，而動態載入的 CSS 離開遊戲後仍留在頁面上。目前和 hub、其他 5 款遊戲沒有同名 class，由 `style-isolation.test.ts` 用 Tailwind 編譯器算出實際產生的工具類來把關；後續接入的遊戲撞名也會被擋下。
+- **音效**：原碼自建、永不關閉的 AudioContext 改接 hub 的 neon-serpent channel（`connect()`）；原碼的音量 master gain 保留在 channel 輸出之前。遊戲內的音效開關、配樂開關、音量滑桿照舊，疊在 hub 總開關之上。原碼在模組載入時讀設定，改成掛載時（舊存檔遷移之後）才讀。
+- **配樂停止**：原碼 `Music.stop()` 淡出後留一個 400 ms 計時器才切斷 bus，卸載後仍在。新增 `Music.dispose()`：卸載時立刻清掉排程計時器與所有待切斷的 bus。遊戲中切換曲目仍走原本的淡出。
+- **鍵盤**：保留原 hook（window keydown，卸載時移除），不改寫成 `common/keyboard`；殘留測試確認歸零。R 回到遊戲自己的關卡選單（照原碼），不是 hub 選單；Esc 與 P 暫停。
+- **名稱與強調色**：hub 顯示名「貪吃蛇」（原碼畫面標題）；強調色 `#34d399`（第 1 關主題色）。
+- **外部資源**：不載入 Google Fonts（Orbitron）；`--font-display` 的字型清單照原碼保留，標題與數字由系統字型顯示，字形與原版不同。原 `index.html` 的 Font Awesome（程式碼沒用到）、沙盒範本的主題切換與 iframe 錯誤回報腳本都不帶入。
+- **選單進度**：有解鎖紀錄時顯示「第 N / 8 關」（N = 已解鎖關卡），有最高分時顯示「最佳 N 分」。
+- **Vitest 設定**：Vitest 預設把 CSS 讀成空字串；`vite.config.ts` 的 `test.css.include` 只讓 `?raw` 讀原文，給樣式隔離測試用，一般 CSS import 照舊不處理。
+
+### 存檔遷移
+
+hub 首次讀取時各搬一次，舊鍵保留：
+
+| 舊 key | 新 key |
+| --- | --- |
+| `snake-high-score` | `game-hub:neon-serpent:high-score` |
+| `neon-serpent-unlocked-level` | `game-hub:neon-serpent:unlocked-level` |
+| `neon-serpent-difficulty` | `game-hub:neon-serpent:difficulty` |
+| `neon-serpent-sound-enabled` | `game-hub:neon-serpent:sound-enabled` |
+| `neon-serpent-sound-volume` | `game-hub:neon-serpent:sound-volume` |
+| `neon-serpent-music-enabled` | `game-hub:neon-serpent:music-enabled` |
+
+### 原碼行為紀錄（照舊保留，未修改）
+
+1. 最高分只在遊戲結束、過關或全破時寫入，而且要高於現有最高分；0 分不寫。中途離開或失去一條命都不寫。
+2. 解鎖關卡只在過關時寫入。失去一條命後重來會保留分數與已吃蘋果數。
+3. 分頁隱藏或手機鎖定時自動暫停。
+4. Space／Enter 在焦點位於按鈕或輸入框時不觸發開始／繼續（讓按鈕自己的鍵盤行為優先）。
+5. 虛擬方向鍵只在窄螢幕顯示，用 `touchstart` 觸發；桌機用鍵盤。
+6. 棋盤大小用 `min(28rem, 44svh)`，沒有扣掉 hub 返回列：iPhone 13（390×664）頁面比視窗高 17px，虛擬方向鍵 ▼ 有一小截要捲動才看得到；棋盤本身完整在視窗內，360×740 剛好一屏。版面照原碼不改。
+
+### 未整併功能
+
+- **Google Fonts（Orbitron）、Font Awesome**：見決策。
+- **原 `index.html` 的沙盒範本腳本**（主題切換、iframe 錯誤回報）：與玩法無關。
+
+### 測試
+
+| 層 | 檔案 | 數量 |
+| --- | --- | --- |
+| 單元 | `tests/games/neon-serpent/levels.test.ts`（8 關參數、地圖雜湊、圖例集合、起點唯一、傳送門成對、編譯結果、配樂代號；`compileLevel` 的地圖檢查） | 43 |
+| 單元 | `tests/games/neon-serpent/engine.test.ts`（紅線常數；12 局固定亂數自動對局與原碼逐局比對；開局、轉向佇列、撞擊、穿越邊界、傳送門、連擊、三種特殊食物、倒數、過關獎勵、全破、速度、巡邏者） | 42 |
+| adapter | `tests/games/neon-serpent/adapter.test.ts`（實際掛載 React：開局、方向鍵與 WASD、暫停、R 回關卡選單、遊戲結束寫最高分、音效接 hub channel、hub 關音效；6 個 key 遷移與套用；卸載後計時器、監聽、DOM 歸零與配樂 bus 切斷；載入中卸載；重新掛載） | 21 |
+| 單元 | `tests/games/neon-serpent/style-isolation.test.ts`（Tailwind 實際產生的工具類與其他 class 無交集；CSS 只掃描 neon 檔案、無全域 preflight；每條規則都在 `.neon-root` 內） | 3 |
+| Playwright | `tests/games/neon-serpent/neon-serpent.spec.ts`（轉向→撞牆失去一條命→再試→返回選單、暫停、6 個 key 遷移與重載、版面、離開後選單與打地鼠的計算樣式不變）× 3 viewport | 5 × 3 |
+
+- 對局參考值：把原 repo 的 `src/game/*` 原樣執行（只補 `.ts` 副檔名與 `import type`），用 `tests/games/neon-serpent/replay.ts` 的同一個自動對局程式與種子亂數算出，存在 `replay.golden.ts`。
+- 樣式測試的有效性已驗證：暫時把 CSS 改回原碼的 `@import "tailwindcss"` 時，Playwright 樣式測試失敗（選單 8 個元素的樣式都被改掉），還原後通過。
+
+### 手動驗證項
+
+- 實際玩一局的手感、配樂與音效（自動測試以假時鐘、假音訊驗證）。
+- 手機上滑動轉向（原碼的 swipe；自動測試只點虛擬方向鍵）。
